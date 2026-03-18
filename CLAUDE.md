@@ -23,6 +23,16 @@ python cli.py --list-platforms
 ### Install Dependencies
 ```bash
 pip install -r requirements.txt
+pip install -r requirements-dev.txt  # Ruff + pre-commit
+pre-commit install                   # Set up git hooks
+```
+
+### Lint & Format
+```bash
+ruff check .          # Lint
+ruff check --fix .    # Lint with auto-fix
+ruff format .         # Format
+ruff format --check . # Format check (CI uses this)
 ```
 
 ### Deploy to Vercel
@@ -30,6 +40,9 @@ pip install -r requirements.txt
 git push origin main
 # Vercel auto-deploys from main branch
 ```
+
+### Testing
+No automated test suite exists yet. Manual testing with sample file `cT.xlsx` (cTrader export) in project root.
 
 ## Architecture
 
@@ -77,9 +90,14 @@ git push origin main
 - No file system access - all processing in memory
 - Export HTML uses client-side Plotly.js for charts
 
+### Code Style
+- **Ruff** for linting and formatting (config in `pyproject.toml`)
+- Line length: 120, double quotes, space indent
+- Pre-commit hooks run Ruff automatically on commit
+
 ### CI/CD
-- **Pre-commit hooks**: Ruff linter/formatter (install with `pre-commit install`)
-- **GitHub Actions**: Lint workflow, CodeQL security scanning, Snyk dependency scanning
+- **Pre-commit hooks**: Ruff linter/formatter, trailing whitespace, large file checks
+- **GitHub Actions**: `lint.yml` (Ruff), `codeql.yml` (security), `snyk.yml` (dependency scanning)
 - **Vercel**: Auto-deploys from main branch
 
 ## Adding New Trading Platform Parser
