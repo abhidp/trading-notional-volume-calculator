@@ -18,6 +18,7 @@ import plotly.utils
 from flask import Flask, Response, flash, jsonify, redirect, render_template, request, url_for
 
 from utils.calculator import calculate_notional, get_fx_source_summary, summarize_by_symbol
+from utils.chatbot import get_chat_response
 from utils.parsers import detect_platform, get_parser, list_platforms
 from utils.report_generator import generate_csv_report_bytes
 
@@ -312,6 +313,21 @@ def sitemap():
 </urlset>
 """
     return Response(content, mimetype="application/xml")
+
+
+@app.route("/api/chat", methods=["POST"])
+def api_chat():
+    """Stateless chatbot endpoint"""
+    data = request.get_json()
+    if not data or "message" not in data:
+        return jsonify({"error": "No message provided"}), 400
+
+    user_message = data["message"].strip()
+    if not user_message:
+        return jsonify({"error": "Empty message"}), 400
+
+    response_text = get_chat_response(user_message)
+    return jsonify({"response": response_text})
 
 
 if __name__ == "__main__":

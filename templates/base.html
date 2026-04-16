@@ -195,6 +195,96 @@
       })()
     </script>
 
+    <!-- Chatbot Widget -->
+    <button class="chatbot-toggler bg-primary text-white shadow-lg rounded-circle" id="chatbotToggler">
+      <i class="bi bi-chat-dots-fill"></i>
+    </button>
+
+    <div class="chatbot-window shadow-lg border rounded-3 d-none bg-body" id="chatbotWindow">
+      <div class="chatbot-header bg-primary text-white px-3 py-2 d-flex justify-content-between align-items-center rounded-top">
+        <span class="fw-bold"><i class="bi bi-robot me-2"></i>Support Agent</span>
+        <button class="btn-close btn-close-white" style="font-size: 0.8rem;" id="chatbotClose"></button>
+      </div>
+      <div class="chatbot-body p-3 overflow-auto" id="chatbotBody">
+        <div class="bot-message bg-body-tertiary p-2 rounded-3 mb-2 small text-body">
+          Hi there! I'm the stateless AI agent for the Notional Volume Calculator. I can answer questions about how this application works based on the documentation. What can I help you with today?
+        </div>
+      </div>
+      <div class="chatbot-footer p-2 border-top bg-body">
+        <form id="chatbotForm" class="d-flex gap-2">
+          <input type="text" id="chatbotInput" class="form-control form-control-sm" placeholder="Ask a question..." autocomplete="off" required>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send"></i></button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Chatbot Script -->
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        const toggler = document.getElementById('chatbotToggler');
+        const chatWindow = document.getElementById('chatbotWindow');
+        const closeBtn = document.getElementById('chatbotClose');
+        const chatForm = document.getElementById('chatbotForm');
+        const chatInput = document.getElementById('chatbotInput');
+        const chatBody = document.getElementById('chatbotBody');
+
+        // Toggle window
+        toggler.addEventListener('click', () => chatWindow.classList.toggle('d-none'));
+        closeBtn.addEventListener('click', () => chatWindow.classList.add('d-none'));
+
+        chatForm.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          const message = chatInput.value.trim();
+          if(!message) return;
+
+          // Disable input and button while processing
+          chatInput.disabled = true;
+          const submitBtn = chatForm.querySelector('button');
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+
+          // Append user message
+          chatInput.value = '';
+          chatBody.innerHTML += `<div class="user-message bg-primary bg-gradient text-white p-2 rounded-3 mb-2 small ms-auto" style="width:fit-content; max-width:85%;">${escapeHtml(message)}</div>`;
+          chatBody.scrollTop = chatBody.scrollHeight;
+
+          try {
+            const response = await fetch('/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message: message })
+            });
+
+            const data = await response.json();
+
+            // Format response (very basic markdown handling: bold and newlines)
+            let formattedResponse = data.response
+              ? data.response.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')
+              : (data.error || "Unknown error occurred.");
+
+            chatBody.innerHTML += `<div class="bot-message bg-body-tertiary border p-2 rounded-3 mb-2 small text-body" style="width:fit-content; max-width:85%;">${formattedResponse}</div>`;
+          } catch(err) {
+            chatBody.innerHTML += `<div class="bot-message bg-danger text-white p-2 rounded-3 mb-2 small" style="width:fit-content; max-width:85%;">Network error. Check connection.</div>`;
+          }
+
+          // Re-enable
+          chatBody.scrollTop = chatBody.scrollHeight;
+          chatInput.disabled = false;
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="bi bi-send"></i>';
+          chatInput.focus();
+        });
+
+        function escapeHtml(unsafe) {
+          return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+        }
+      });
+    </script>
     {% block scripts %}{% endblock %}
   </body>
 </html>
